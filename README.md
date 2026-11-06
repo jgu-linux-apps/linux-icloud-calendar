@@ -1,0 +1,77 @@
+# Linux iCloud Calendar
+
+**Version 0.1.3 (2026-11-06)**
+
+A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks directly to Apple's official CalDAV and CardDAV servers. There's no browser wrapper and no third-party service in between.
+
+## Features
+
+- iCloud calendars over the officially supported CalDAV protocol
+- Month, week, day and list views
+- Drag events to move them, drag the bottom edge to resize, drag on empty space to create
+- Create, edit and delete events: title, location, all-day, start/end, calendar, repeat, alert, notes
+- Repeating events: edit or delete "only this event" or "all events"
+- Show or hide individual calendars; shared read-only calendars are respected
+- Mini month calendar with busy-day dots
+- Search across events
+- Alerts as Ubuntu desktop notifications, with "Open" and "Snooze 10 min" buttons
+- Global on/off switch for notifications (menu → "Notifications")
+- Optional notifications for events without an alert, 0–60 min before (menu → "Notify about events without an alert")
+- Birthdays calendar built from your iCloud contacts
+- iCloud contacts over CardDAV: browse, search, add, edit, delete, click to call or email, copy fields
+- CalDAV task lists, if your account has any (see the note below)
+- Tray icon showing today's date, upcoming events in the tray menu, close-to-tray
+- Light and dark theme following the Ubuntu setting live, with matching light or dark icons in the window, tray and dock
+- Dynamic dock icon showing today's weekday and day, like on macOS; a small systemd user timer updates it at midnight and at login, even when the app is closed
+- Polish or English UI, picked automatically from the system language
+- Offline cache: the app starts instantly and shows your data without a network connection
+- Syncs every 5 minutes, on network reconnect and after resume from suspend
+- Optional start with the system (menu → "Start with the system")
+- Single instance: launching it again brings the window back
+- Keyboard shortcuts: Ctrl+N new, Ctrl+R sync, Ctrl+T today, Ctrl+F search, Ctrl+1…4 views, PgUp/PgDn navigate, Ctrl+W hide, Ctrl+Q quit
+
+## Install (Ubuntu)
+
+1. Download `linux-icloud-calendar_0.1.3_all.deb`.
+2. Install it:
+   ```
+   sudo apt install ./linux-icloud-calendar_0.1.3_all.deb
+   ```
+3. Create an app-specific password (see below).
+4. Start **Linux iCloud Calendar** from the app grid. Sign in with your Apple ID email and the app-specific password.
+
+## App-specific password
+
+Your normal Apple ID password does not work here. Apple's CalDAV and CardDAV servers can't handle two-factor sign-in codes, so every non-Apple app (Thunderbird, DAVx⁵, this app) needs its own app-specific password.
+
+1. Sign in at https://account.apple.com (with your usual code from the iPhone).
+2. Go to **Sign-In and Security → App-Specific Passwords** and click **"+"**.
+3. Give it a name, for example "Linux Calendar", and copy the password (`xxxx-xxxx-xxxx-xxxx`). Apple shows it only once.
+4. In the app, enter your Apple ID email and paste this password. Dashes are optional.
+
+Good to know:
+- Use a separate password for each app, so you can revoke them independently.
+- Changing your main Apple ID password revokes all app-specific passwords. The app then asks you to sign in again with a new one.
+
+To update, install the newer .deb the same way. To remove it:
+```
+sudo apt remove linux-icloud-calendar
+```
+
+## Privacy
+
+- Data goes only to `caldav.icloud.com` and `contacts.icloud.com` (and the iCloud servers they redirect to).
+- The app-specific password is stored in the system keyring (GNOME Keyring).
+- The local cache is kept in `~/.cache/linux-icloud-calendar/`, readable only by your user.
+- You can revoke the app-specific password at account.apple.com at any time.
+
+## About Reminders
+
+Since iOS 13, Apple stores upgraded Reminders in a private format that is no longer available over CalDAV. No non-Apple app can reach them, including DAVx⁵, Thunderbird and BusyCal. The Tasks tab shows CalDAV task lists if your account still has any. For timed reminders, use an event with an alert: you get a notification on Ubuntu and on your iPhone.
+
+## License
+
+Free of charge for anyone to use and redistribute unmodified. Modification is not permitted. See `LICENSE`.
+
+Created by: JGu  
+Supported by Claude
