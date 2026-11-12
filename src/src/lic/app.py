@@ -25,7 +25,7 @@ from .store import APP_ID, CACHE_DIR, Store
 from .theme import Theme, app_icon, calendar_pixmap
 from .views import AgendaView, MiniMonth, MonthView, TimeGridView, day_start, fmt_time, month_name, qloc, week_start, fmt_date_long
 
-VERSION = "0.1.4"
+VERSION = "0.1.5"
 BUILD_DATE = "2026-11-12"
 SYNC_MS = 5 * 60 * 1000
 
