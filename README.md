@@ -1,6 +1,6 @@
 # Linux iCloud Calendar
 
-**Version 0.1.5 (2026-11-12)**
+**Version 0.1.6 (2026-11-12)**
 
 A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks directly to Apple's official CalDAV and CardDAV servers. There's no browser wrapper and no third-party service in between.
 
@@ -28,6 +28,7 @@ A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks dire
 - Syncs every 5 minutes, on network reconnect and after resume from suspend
 - Optional start with the system (menu → "Start with the system")
 - Single instance: launching it again brings the window back
+- Import a calendar invitation: `linux-icloud-calendar --import invite.ics` opens the New event window filled from the file (used by Linux iCloud Mail's **Add to Calendar**); nothing is saved until you pick a calendar and click Save
 - Keyboard shortcuts: Ctrl+N new, Ctrl+R sync, Ctrl+T today, Ctrl+F search, Ctrl+1…4 views, PgUp/PgDn navigate, Ctrl+W hide, Ctrl+Q quit
 
 ## Install (Ubuntu)
@@ -75,6 +76,7 @@ The source code is in the `src/` folder of this repository; the `.deb` packages 
 
 ## Version history
 
+- 0.1.6 (2026-11-12): `--import FILE.ics` opens the New event window filled from an invitation (also when the app is already running); used by Linux iCloud Mail 0.2.0.
 - 0.1.5 (2026-11-12): license: the app is now published under the Freeware License (No Modifications), see `LICENSE`; free to use and share unmodified, modification is not permitted. No other changes in the app.
 - 0.1.4 (2026-11-12): no changes in the app. The repository now keeps the source code in `src/`, and the `.deb` is published on the GitHub Releases page (built by GitHub Actions for every version tag). README: installation from Releases, building from source.
 - 0.1.3 (2026-11-06) and earlier: see the git history.

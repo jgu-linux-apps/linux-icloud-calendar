@@ -13,6 +13,8 @@ _T = {
     "month": ("Miesiąc", "Month"),
     "list": ("Lista", "List"),
     "new_event": ("Nowe wydarzenie", "New event"),
+    "import_failed": ("Nie udało się odczytać wydarzenia z pliku .ics.", "Could not read an event from the .ics file."),
+    "import_no_calendar": ("Brak kalendarza, do którego można dodać wydarzenie.", "There is no calendar you can add the event to."),
     "edit_event": ("Edytuj wydarzenie", "Edit event"),
     "sync": ("Synchronizuj", "Sync"),
     "sync_now": ("Synchronizuj teraz", "Sync now"),

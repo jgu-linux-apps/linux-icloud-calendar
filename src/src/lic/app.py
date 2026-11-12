@@ -25,7 +25,7 @@ from .store import APP_ID, CACHE_DIR, Store
 from .theme import Theme, app_icon, calendar_pixmap
 from .views import AgendaView, MiniMonth, MonthView, TimeGridView, day_start, fmt_time, month_name, qloc, week_start, fmt_date_long
 
-VERSION = "0.1.5"
+VERSION = "0.1.6"
 BUILD_DATE = "2026-11-12"
 SYNC_MS = 5 * 60 * 1000
 
@@ -702,10 +702,10 @@ class MainWindow(QMainWindow):
             else day_start(d).replace(hour=9)
         self.create_event(start, start + timedelta(hours=1), False)
 
-    def create_event(self, start, end, allday):
+    def create_event(self, start, end, allday, fields=None):
         if not self.store.writable_calendars():
             return
-        f = {"summary": "", "start": start, "end": end, "allday": allday}
+        f = dict(fields) if fields else {"summary": "", "start": start, "end": end, "allday": allday}
         d = EventDialog(self.store, self, f, alarm=-1 if allday else self.store.opt("default_alert", 15))
         if not d.exec():
             return
@@ -894,6 +894,28 @@ class MainWindow(QMainWindow):
         else:
             self.bring_up()
 
+    def import_ics(self, path):
+        """--import FILE.ics (e.g. an invitation from Linux iCloud Mail): opens the New event dialog
+        filled from the file. Nothing is saved until the user picks a calendar and clicks Save."""
+        self.bring_up()
+        try:
+            text = Path(path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            QMessageBox.warning(self, tr("app"), tr("import_failed"))
+            return
+        cal = model.parse(text)
+        try:
+            f = model.fields_of(cal) if cal is not None and list(cal.walk("VEVENT")) else None
+        except Exception:  # noqa
+            f = None
+        if not f:
+            QMessageBox.warning(self, tr("app"), tr("import_failed"))
+            return
+        if not self.store.writable_calendars():
+            QMessageBox.warning(self, tr("app"), tr("import_no_calendar"))
+            return
+        self.create_event(f["start"], f["end"], f["allday"], fields=f)
+
     def bring_up(self):
         self.show()
         self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
@@ -980,6 +1002,11 @@ def set_autostart(on):
 # ------------------------------------------------------------------ main
 def main():
     hidden = "--hidden" in sys.argv
+    imp = None
+    if "--import" in sys.argv:
+        i = sys.argv.index("--import")
+        if i + 1 < len(sys.argv):
+            imp = os.path.abspath(sys.argv[i + 1])
     app = QApplication(sys.argv)
     app.setApplicationName(APP_ID)
     app.setApplicationDisplayName("Linux iCloud Calendar")
@@ -989,7 +1016,7 @@ def main():
     s = QLocalSocket()
     s.connectToServer(sock_name)
     if s.waitForConnected(400):
-        s.write(b"show")
+        s.write(("import:" + imp).encode("utf-8") if imp else b"show")
         s.flush()
         s.waitForBytesWritten(400)
         return 0
@@ -1006,12 +1033,21 @@ def main():
         store.connect_account()
     win = MainWindow(store, theme)
 
+    def on_message(c):
+        msg = bytes(c.readAll()).decode("utf-8", "replace")
+        if msg.startswith("import:"):
+            QTimer.singleShot(0, lambda p=msg[7:]: win.import_ics(p))
+        else:
+            win.bring_up()
+
     def on_conn():
         c = server.nextPendingConnection()
-        c.readyRead.connect(lambda: win.bring_up())
+        c.readyRead.connect(lambda c=c: on_message(c))
     server.newConnection.connect(on_conn)
-    if not hidden or not win.tray:
+    if not hidden or not win.tray or imp:
         win.show()
+    if imp:
+        QTimer.singleShot(600, lambda: win.import_ics(imp))
     QTimer.singleShot(300, store.sync)
     return app.exec()
 
