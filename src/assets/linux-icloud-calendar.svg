@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#F1F1F4"/></linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity="0.22"/></filter>
+    <clipPath id="c"><rect x="18" y="18" width="220" height="220" rx="50"/></clipPath>
+  </defs>
+  <g filter="url(#sh)"><rect x="18" y="18" width="220" height="220" rx="50" fill="url(#bg)"/></g>
+  <g clip-path="url(#c)"><rect x="18" y="18" width="220" height="62" fill="#FF3B30"/></g>
+  <rect x="76" y="8" width="14" height="38" rx="7" fill="#C9C9CF"/>
+  <rect x="166" y="8" width="14" height="38" rx="7" fill="#C9C9CF"/>
+  <g fill="#3A3A3C">
+    <circle cx="70" cy="114" r="11"/><circle cx="109" cy="114" r="11"/><circle cx="148" cy="114" r="11"/><circle cx="187" cy="114" r="11"/>
+    <circle cx="70" cy="152" r="11"/><circle cx="109" cy="152" r="11"/><circle cx="187" cy="152" r="11"/>
+    <circle cx="70" cy="190" r="11"/><circle cx="109" cy="190" r="11"/><circle cx="148" cy="190" r="11"/>
+  </g>
+  <circle cx="148" cy="152" r="17" fill="#FF3B30"/>
+  <circle cx="148" cy="152" r="7" fill="#FFFFFF"/>
+</svg>

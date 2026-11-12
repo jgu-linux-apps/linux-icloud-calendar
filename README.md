@@ -1,6 +1,6 @@
 # Linux iCloud Calendar
 
-**Version 0.1.3 (2026-11-06)**
+**Version 0.1.4 (2026-11-12)**
 
 A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks directly to Apple's official CalDAV and CardDAV servers. There's no browser wrapper and no third-party service in between.
 
@@ -32,10 +32,10 @@ A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks dire
 
 ## Install (Ubuntu)
 
-1. Download `linux-icloud-calendar_0.1.3_all.deb`.
+1. Download the newest `linux-icloud-calendar_<version>_all.deb` from the [Releases page](https://github.com/jgu-linux-apps/linux-icloud-calendar/releases/latest).
 2. Install it:
    ```
-   sudo apt install ./linux-icloud-calendar_0.1.3_all.deb
+   sudo apt install ./linux-icloud-calendar_<version>_all.deb
    ```
 3. Create an app-specific password (see below).
 4. Start **Linux iCloud Calendar** from the app grid. Sign in with your Apple ID email and the app-specific password.
@@ -68,6 +68,15 @@ sudo apt remove linux-icloud-calendar
 ## About Reminders
 
 Since iOS 13, Apple stores upgraded Reminders in a private format that is no longer available over CalDAV. No non-Apple app can reach them, including DAVx⁵, Thunderbird and BusyCal. The Tasks tab shows CalDAV task lists if your account still has any. For timed reminders, use an event with an alert: you get a notification on Ubuntu and on your iPhone.
+
+## Building from source
+
+The source code is in the `src/` folder of this repository; the `.deb` packages are not kept in git but attached to [GitHub Releases](https://github.com/jgu-linux-apps/linux-icloud-calendar/releases). Inside `src/`, `sh build_deb.sh` builds `build/linux-icloud-calendar_<version>_all.deb` (the version comes from `VERSION` in `src/lic/app.py`). Pushing a tag `vX.Y.Z` with the same version makes GitHub Actions (`.github/workflows/release.yml`) build the package and publish the release.
+
+## Version history
+
+- 0.1.4 (2026-11-12): no changes in the app. The repository now keeps the source code in `src/`, and the `.deb` is published on the GitHub Releases page (built by GitHub Actions for every version tag). README: installation from Releases, building from source.
+- 0.1.3 (2026-11-06) and earlier: see the git history.
 
 ## License
 
