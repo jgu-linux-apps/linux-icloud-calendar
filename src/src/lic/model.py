@@ -555,7 +555,10 @@ def delete_instance(text, rid: datetime) -> str:
 
 
 def fields_of(cal, rid=None):
-    ev = find_component(cal, rid) or master_of(cal)
+    return fields_of_component(find_component(cal, rid) or master_of(cal))
+
+
+def fields_of_component(ev):
     s = _val(ev, "DTSTART")
     allday = not isinstance(s, datetime)
     e = s + _duration(ev, s)

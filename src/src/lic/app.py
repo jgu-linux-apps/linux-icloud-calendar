@@ -25,7 +25,7 @@ from .store import APP_ID, CACHE_DIR, Store
 from .theme import Theme, app_icon, calendar_pixmap
 from .views import AgendaView, MiniMonth, MonthView, TimeGridView, day_start, fmt_time, month_name, qloc, week_start, fmt_date_long
 
-VERSION = "0.1.6"
+VERSION = "0.1.7"
 BUILD_DATE = "2026-11-12"
 SYNC_MS = 5 * 60 * 1000
 
@@ -702,11 +702,13 @@ class MainWindow(QMainWindow):
             else day_start(d).replace(hour=9)
         self.create_event(start, start + timedelta(hours=1), False)
 
-    def create_event(self, start, end, allday, fields=None):
+    def create_event(self, start, end, allday, fields=None, title_suffix=""):
         if not self.store.writable_calendars():
             return
         f = dict(fields) if fields else {"summary": "", "start": start, "end": end, "allday": allday}
         d = EventDialog(self.store, self, f, alarm=-1 if allday else self.store.opt("default_alert", 15))
+        if title_suffix:
+            d.setWindowTitle(f"{d.windowTitle()} {title_suffix}")
         if not d.exec():
             return
         rf = d.result_fields
@@ -904,17 +906,25 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, tr("app"), tr("import_failed"))
             return
         cal = model.parse(text)
-        try:
-            f = model.fields_of(cal) if cal is not None and list(cal.walk("VEVENT")) else None
-        except Exception:  # noqa
-            f = None
-        if not f:
+        events = []
+        for ev in (cal.walk("VEVENT") if cal is not None else []):
+            if ev.get("RECURRENCE-ID") is not None:
+                continue                      # changed occurrences of a series: the master is enough
+            try:
+                events.append(model.fields_of_component(ev))
+            except Exception:  # noqa
+                continue
+        if not events:
             QMessageBox.warning(self, tr("app"), tr("import_failed"))
             return
         if not self.store.writable_calendars():
             QMessageBox.warning(self, tr("app"), tr("import_no_calendar"))
             return
-        self.create_event(f["start"], f["end"], f["allday"], fields=f)
+        # several events (e.g. a flight there and back from Linux-SkyTrack): one dialog after another
+        n = len(events)
+        for k, f in enumerate(events, 1):
+            self.create_event(f["start"], f["end"], f["allday"], fields=f,
+                              title_suffix=f"({k}/{n})" if n > 1 else "")
 
     def bring_up(self):
         self.show()
