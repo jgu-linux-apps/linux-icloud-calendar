@@ -68,6 +68,7 @@ Priority: optional
 Architecture: all
 Installed-Size: $SIZE
 Maintainer: Jaro <jaroslawguza83@gmail.com>
+Homepage: https://github.com/jgu-linux-apps/linux-icloud-calendar
 Depends: python3 (>= 3.10), python3-pyqt6, python3-requests, python3-icalendar, python3-dateutil, python3-vobject, python3-keyring, python3-secretstorage, libnotify-bin
 Recommends: gnome-shell-extension-appindicator
 Description: Fast iCloud Calendar, Tasks and Contacts client for Ubuntu

@@ -25,8 +25,8 @@ from .store import APP_ID, CACHE_DIR, Store
 from .theme import Theme, app_icon, calendar_pixmap
 from .views import AgendaView, MiniMonth, MonthView, TimeGridView, day_start, fmt_time, month_name, qloc, week_start, fmt_date_long
 
-VERSION = "0.1.7"
-BUILD_DATE = "2026-11-12"
+VERSION = "0.1.8"
+BUILD_DATE = "2026-11-13"
 SYNC_MS = 5 * 60 * 1000
 
 
@@ -259,6 +259,8 @@ class MainWindow(QMainWindow):
         tl.setContentsMargins(14, 8, 10, 8)
         tl.setSpacing(6)
         self.today_btn = QPushButton(tr("today"))
+        self.today_btn.setObjectName("Today")             # wyróżniony – czytelny w jasnym i ciemnym motywie
+        self.today_btn.setToolTip(tr("today") + " (Ctrl+T)")
         self.today_btn.clicked.connect(lambda: self.go_to(date.today()))
         self.prev_btn, self.next_btn = QToolButton(), QToolButton()
         self.prev_btn.clicked.connect(lambda: self.step(-1))
@@ -267,7 +269,6 @@ class MainWindow(QMainWindow):
         self.title.setObjectName("Title")
         self.title_sub = QLabel()
         self.title_sub.setObjectName("TitleSub")
-        tl.addWidget(self.today_btn)
         tl.addWidget(self.prev_btn)
         tl.addWidget(self.next_btn)
         tl.addSpacing(8)
@@ -303,6 +304,9 @@ class MainWindow(QMainWindow):
             b.setMinimumWidth(QFontMetrics(bf).horizontalAdvance(tr(k)) + 30)
             sgl.addWidget(b)
         self.seg = seg
+        tl.addSpacing(4)
+        tl.addWidget(self.today_btn)                       # „Dziś” tuż przed przełącznikiem widoków
+        tl.addSpacing(4)
         tl.addWidget(seg)
         tl.addSpacing(4)
         self.status = QLabel()
@@ -989,7 +993,11 @@ class MainWindow(QMainWindow):
         b = QMessageBox(self)
         b.setWindowTitle(tr("about"))
         b.setIconPixmap(calendar_pixmap(96, self.theme.dark))
-        b.setText(tr("about_text", v=f"{VERSION} ({BUILD_DATE})"))
+        b.setTextFormat(Qt.TextFormat.RichText)
+        url = "https://github.com/jgu-linux-apps/linux-icloud-calendar"
+        b.setText(tr("about_text", v=f"{VERSION} ({BUILD_DATE})").replace("\n", "<br>")
+                  + f'<br><br><a href="{url}">{url.replace("https://", "")}</a>')
+        b.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         b.exec()
 
 

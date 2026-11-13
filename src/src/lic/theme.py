@@ -13,10 +13,10 @@ ACCENT = "#FF3B30"
 
 LIGHT = dict(bg="#FFFFFF", side="#F5F5F7", panel="#FFFFFF", text="#1D1D1F", sub="#6E6E73", faint="#AEAEB2",
              grid="#E5E5EA", grid2="#F2F2F7", other="#FAFAFB", hover="#0000000D", sel="#007AFF",
-             today_bg="#FFF5F4", btn="#FFFFFF", btn_border="#D2D2D7", field="#FFFFFF", chip_text="#1D1D1F")
+             today_bg="#FFF5F4", today_fg="#D70015", btn="#FFFFFF", btn_border="#D2D2D7", field="#FFFFFF", chip_text="#1D1D1F")
 DARK = dict(bg="#1C1C1E", side="#232325", panel="#2C2C2E", text="#F5F5F7", sub="#A1A1A6", faint="#636366",
             grid="#38383A", grid2="#2A2A2C", other="#19191B", hover="#FFFFFF14", sel="#0A84FF",
-            today_bg="#2E1E1D", btn="#3A3A3C", btn_border="#48484A", field="#2C2C2E", chip_text="#F5F5F7")
+            today_bg="#2E1E1D", today_fg="#FF6961", btn="#3A3A3C", btn_border="#48484A", field="#2C2C2E", chip_text="#F5F5F7")
 
 
 class Theme(QObject):
@@ -163,6 +163,10 @@ QToolButton {{ background: transparent; border: none; border-radius: 6px; paddin
 QToolButton:hover {{ background: {hover}; }}
 QToolButton:checked {{ background: {hover}; }}
 QToolButton::menu-indicator {{ image: none; }}
+QPushButton#Today {{ background: {today_bg}; border: 2px solid {today_fg}; border-radius: 7px; color: {today_fg};
+    font-weight: 700; padding: 4px 14px; }}
+QPushButton#Today:hover {{ background: {accent}; color: white; }}
+QPushButton#Today:pressed {{ background: #D70015; border-color: #D70015; color: white; }}
 #Seg {{ background: {grid2}; border-radius: 7px; }}
 #Seg QToolButton {{ padding: 3px 12px; border-radius: 5px; color: {text}; font-weight: 600; border: 1px solid transparent; }}
 #Seg QToolButton:checked {{ background: {btn}; border: 1px solid {btn_border}; }}
