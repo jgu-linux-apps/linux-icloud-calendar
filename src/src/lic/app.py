@@ -304,10 +304,25 @@ class MainWindow(QMainWindow):
             b.setMinimumWidth(QFontMetrics(bf).horizontalAdvance(tr(k)) + 30)
             sgl.addWidget(b)
         self.seg = seg
+        # wąskie okno: cztery przyciski zwijają się w jeden z rozwijaną listą widoków
+        self.view_menu_btn = QToolButton()
+        self.view_menu_btn.setObjectName("ViewMenu")
+        self.view_menu_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        vm = QMenu(self.view_menu_btn)
+        self.view_actions = {}
+        for k in ("day", "week", "month", "list"):
+            a = vm.addAction(tr(k))
+            a.setCheckable(True)
+            a.triggered.connect(lambda _=False, k=k: self.set_view(k))
+            self.view_actions[k] = a
+        self.view_menu_btn.setMenu(vm)
+        self.view_menu_btn.hide()
+        self.view_menu_btn.setText(tr(getattr(self, "view", "month")) + "  ▾")
         tl.addSpacing(4)
         tl.addWidget(self.today_btn)                       # „Dziś” tuż przed przełącznikiem widoków
         tl.addSpacing(4)
         tl.addWidget(seg)
+        tl.addWidget(self.view_menu_btn)
         tl.addSpacing(4)
         self.status = QLabel()
         self.status.setObjectName("Status")
@@ -575,6 +590,7 @@ class MainWindow(QMainWindow):
         cal = mode == "calendar"
         for w in (self.today_btn, self.prev_btn, self.next_btn, self.seg):
             w.setVisible(cal)
+        self.view_menu_btn.setVisible(False)
         self._fit_toolbar()
         self.add_btn.setToolTip({"calendar": tr("new_event"), "tasks": tr("new_task").rstrip("…"),
                                  "contacts": tr("new_contact")}[mode] + " (Ctrl+N)")
@@ -594,6 +610,10 @@ class MainWindow(QMainWindow):
         self.view = v
         self.store.set_opt("view", v)
         self.view_btns[v].setChecked(True)
+        if hasattr(self, "view_actions"):
+            for k, a in self.view_actions.items():
+                a.setChecked(k == v)
+            self.view_menu_btn.setText(tr(v) + "  ▾")
         self.cal_stack.setCurrentIndex({"month": 0, "week": 1, "day": 2, "list": 3}[v])
         self.refresh_views()
 
@@ -949,6 +969,15 @@ class MainWindow(QMainWindow):
         cal = self.mode == "calendar"
         self.search.setVisible(cal and (w >= 900 or bool(self.search.text()) or self.search.hasFocus()))
         self.title_sub.setVisible(cal and w >= 760)
+        if not cal:
+            return
+        # przełącznik widoków: pełny (4 przyciski), a gdy się nie mieści – jeden przycisk z listą
+        self.seg.setVisible(True)
+        self.view_menu_btn.setVisible(False)
+        self.toolbar.layout().activate()
+        if self.toolbar.layout().sizeHint().width() > w:
+            self.seg.setVisible(False)
+            self.view_menu_btn.setVisible(True)
 
     def resizeEvent(self, e):
         super().resizeEvent(e)

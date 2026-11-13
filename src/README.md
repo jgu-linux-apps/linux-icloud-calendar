@@ -76,7 +76,7 @@ The source code is in the `src/` folder of this repository; the `.deb` packages 
 
 ## Version history
 
-- 0.1.8 (2026-11-13): the **Today** button sits right before the Day / Week / Month / List switcher and stands out (red outline, bold), readable in both light and dark themes; project link in About and in the package.
+- 0.1.8 (2026-11-13): the **Today** button sits right before the Day / Week / Month / List switcher and stands out (red outline, bold), readable in both light and dark themes; in a narrow window the four view buttons fold into one drop-down (e.g. “Month ▾”) instead of overlapping; fixed the hover highlight (bright yellow in the dark theme, invisible in the light one – Qt reads 8-digit colours as #AARRGGBB); project link in About and in the package.
 - 0.1.7 (2026-11-12): `--import` with several events in one file (e.g. a flight there and back from Linux-SkyTrack) opens the New event window for each of them in turn (1/2, 2/2).
 - 0.1.6 (2026-11-12): `--import FILE.ics` opens the New event window filled from an invitation (also when the app is already running); used by Linux iCloud Mail 0.2.0.
 - 0.1.5 (2026-11-12): license: the app is now published under the Freeware License (No Modifications), see `LICENSE`; free to use and share unmodified, modification is not permitted. No other changes in the app.
