@@ -19,13 +19,14 @@ from . import contacts as cmod
 from . import model
 from .dialogs import (ContactDialog, EventDialog, EventPopup, LoginDialog, TodoDialog, ask_choice, color_dot, glyph,
                       _section)
+from .aurora_titlebar import TitleBar
 from .i18n import lang, tr
 from .pages import CalendarRow, ContactDetail, ContactsSidebar, TasksPage
 from .store import APP_ID, CACHE_DIR, Store
 from .theme import Theme, app_icon, calendar_pixmap
 from .views import AgendaView, MiniMonth, MonthView, TimeGridView, day_start, fmt_time, month_name, qloc, week_start, fmt_date_long
 
-VERSION = "0.1.9"
+VERSION = "0.1.10"
 BUILD_DATE = "2026-11-14"
 SYNC_MS = 5 * 60 * 1000
 
@@ -141,6 +142,8 @@ class MainWindow(QMainWindow):
         self.resize(1240, 820)
         self.setMinimumSize(900, 560)
         self._build()
+        # Aurora: own title bar in the theme colours (Qt's own decoration cannot be styled)
+        self.tbar = TitleBar(self, tr("app"))
         self._shortcuts()
         self._tray()
         self.theme.changed.connect(self.on_theme)
@@ -492,6 +495,7 @@ class MainWindow(QMainWindow):
     # ---------------------------------------------------------- theme
     def on_theme(self):
         dark = self.theme.dark
+        self.tbar.set_active(self.theme.name == "aurora", dark)
         from . import dockicon
         dockicon.install(dark)
         ic = app_icon(dark)
