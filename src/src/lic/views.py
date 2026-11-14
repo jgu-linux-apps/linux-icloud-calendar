@@ -223,7 +223,7 @@ class MonthView(_Base):
                 if d == today:
                     pill = QRectF(x + cw - max(tw + 12, 24) - 6, y + 3, max(tw + 12, 24), 22)
                     p.setPen(Qt.PenStyle.NoPen)
-                    p.setBrush(QColor("#FF3B30"))
+                    p.setBrush(self.theme.today_color())
                     p.drawRoundedRect(pill, 11, 11)
                     p.setPen(QColor("white"))
                     p.drawText(pill, Qt.AlignmentFlag.AlignCenter, label)
@@ -544,7 +544,7 @@ class _GridBody(_Base):
         if d0 <= today < d0 + timedelta(days=self.owner.ndays):
             i = (today - d0).days
             y = (now.hour * 60 + now.minute) / 60 * HOUR_H
-            red = QColor("#FF3B30")
+            red = self.theme.today_color()
             p.setPen(QPen(red, 1.6))
             p.drawLine(QPointF(GUTTER + i * cw, y), QPointF(GUTTER + (i + 1) * cw, y))
             p.setPen(Qt.PenStyle.NoPen)
@@ -741,7 +741,7 @@ class _GridHeader(_Base):
             p.setFont(fbig)
             if d == today:
                 p.setPen(Qt.PenStyle.NoPen)
-                p.setBrush(QColor("#FF3B30"))
+                p.setBrush(self.theme.today_color())
                 p.drawRoundedRect(r, 15, 15)
                 p.setPen(QColor("white"))
             else:
@@ -922,7 +922,7 @@ class AgendaView(_Base):
             if kind == "day":
                 y += 6
                 p.setFont(fb)
-                p.setPen(QColor("#FF3B30") if v == today else c.color("text"))
+                p.setPen(self.theme.today_color() if v == today else c.color("text"))
                 label = fmt_date_long(v)
                 if v == today:
                     label = f"{tr('today')} · {label}"
@@ -1057,7 +1057,7 @@ class MiniMonth(QWidget):
                 p.setFont(fd)
                 if d == today:
                     p.setPen(Qt.PenStyle.NoPen)
-                    p.setBrush(QColor("#FF3B30"))
+                    p.setBrush(self.theme.today_color())
                     p.drawEllipse(circ)
                     p.setPen(QColor("white"))
                 elif d == self.selected:

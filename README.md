@@ -1,6 +1,6 @@
 # Linux iCloud Calendar
 
-**Version 0.1.8 (2026-11-13)**
+**Version 0.1.9 (2026-11-14)**
 
 A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks directly to Apple's official CalDAV and CardDAV servers. There's no browser wrapper and no third-party service in between.
 
@@ -22,6 +22,7 @@ A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks dire
 - CalDAV task lists, if your account has any (see the note below)
 - Tray icon showing today's date, upcoming events in the tray menu, close-to-tray
 - Light and dark theme following the Ubuntu setting live, with matching light or dark icons in the window, tray and dock
+- Two themes (menu → Theme): **System** and **Aurora**, the shared look of the JGu Linux Apps series (lavender / deep navy, violet-to-cyan gradients); both follow light and dark
 - Dynamic dock icon showing today's weekday and day, like on macOS; a small systemd user timer updates it at midnight and at login, even when the app is closed
 - Polish or English UI, picked automatically from the system language
 - Offline cache: the app starts instantly and shows your data without a network connection
@@ -76,6 +77,7 @@ The source code is in the `src/` folder of this repository; the `.deb` packages 
 
 ## Version history
 
+- 0.1.9 (2026-11-14): new **Aurora** theme (menu → Theme), the same look as the other apps in the series; light and dark follow the system. In Aurora the “today” marker and the current-time line are violet instead of red.
 - 0.1.8 (2026-11-13): the **Today** button sits right before the Day / Week / Month / List switcher and stands out (red outline, bold), readable in both light and dark themes; in a narrow window the four view buttons fold into one drop-down (e.g. “Month ▾”) instead of overlapping; fixed the hover highlight (bright yellow in the dark theme, invisible in the light one – Qt reads 8-digit colours as #AARRGGBB); project link in About and in the package.
 - 0.1.7 (2026-11-12): `--import` with several events in one file (e.g. a flight there and back from Linux-SkyTrack) opens the New event window for each of them in turn (1/2, 2/2).
 - 0.1.6 (2026-11-12): `--import FILE.ics` opens the New event window filled from an invitation (also when the app is already running); used by Linux iCloud Mail 0.2.0.

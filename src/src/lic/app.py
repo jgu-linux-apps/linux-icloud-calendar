@@ -25,8 +25,8 @@ from .store import APP_ID, CACHE_DIR, Store
 from .theme import Theme, app_icon, calendar_pixmap
 from .views import AgendaView, MiniMonth, MonthView, TimeGridView, day_start, fmt_time, month_name, qloc, week_start, fmt_date_long
 
-VERSION = "0.1.8"
-BUILD_DATE = "2026-11-13"
+VERSION = "0.1.9"
+BUILD_DATE = "2026-11-14"
 SYNC_MS = 5 * 60 * 1000
 
 
@@ -397,6 +397,14 @@ class MainWindow(QMainWindow):
             grp.addAction(act)
             act.triggered.connect(lambda _=False, mins=mins: self.store.set_opt("fallback_alert", mins))
         self.fb_menu.setEnabled(self.act_notif.isChecked())
+        looks = m.addMenu(tr("theme"))
+        tgrp = QActionGroup(self)
+        for key in ("system", "aurora"):
+            act = looks.addAction(tr("theme_" + key))
+            act.setCheckable(True)
+            act.setChecked(self.theme.name == key)
+            tgrp.addAction(act)
+            act.triggered.connect(lambda _=False, key=key: self.theme.set_name(key))
         self.act_auto = m.addAction(tr("autostart"))
         self.act_auto.setCheckable(True)
         self.act_auto.setChecked(autostart_file().exists())

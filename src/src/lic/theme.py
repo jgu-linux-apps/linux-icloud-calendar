@@ -19,6 +19,45 @@ DARK = dict(bg="#1C1C1E", side="#232325", panel="#2C2C2E", text="#F5F5F7", sub="
             grid="#38383A", grid2="#2A2A2C", other="#19191B", hover="#14FFFFFF", sel="#0A84FF",
             today_bg="#2E1E1D", today_fg="#FF6961", btn="#3A3A3C", btn_border="#48484A", field="#2C2C2E", chip_text="#F5F5F7")
 
+# Aurora: wspólny motyw serii (jasny = lawendowe szkło, ciemny = granat z zorzą); jasny/ciemny według systemu
+AURORA_LIGHT = dict(bg="#FBFAFF", side="#F1EDFF", panel="#FFFFFF", text="#1F1A3A", sub="#6B6590", faint="#ACA7C8",
+                    grid="#E6E1FA", grid2="#F2EFFF", other="#F7F5FF", hover="#147C5CFF", sel="#7C5CFF",
+                    today_bg="#EFEBFF", today_fg="#6D4DFF", btn="#FFFFFF", btn_border="#DCD5F7", field="#FFFFFF",
+                    chip_text="#1F1A3A", accent="#7C5CFF", accent2="#22B8E6", today_mark="#7C5CFF")
+AURORA_DARK = dict(bg="#0E1020", side="#0B0D1A", panel="#161A2E", text="#ECEBFF", sub="#A3A1C8", faint="#5E5C80",
+                   grid="#252A45", grid2="#151931", other="#0C0E1B", hover="#1F22D3EE", sel="#8B5CF6",
+                   today_bg="#1E1838", today_fg="#22D3EE", btn="#1A1E36", btn_border="#2C3150", field="#13162A",
+                   chip_text="#ECEBFF", accent="#A855F7", accent2="#22D3EE", today_mark="#8B5CF6")
+THEMES = ("system", "aurora")
+
+AURORA_QSS = """
+#Sidebar {{ background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 {side}, stop:1 {grid2}); }}
+QPushButton:hover {{ border-color: {accent}; }}
+QPushButton#Primary {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {accent}, stop:1 {accent2});
+    border: 1px solid {accent}; color: white; }}
+QPushButton#Primary:hover {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {accent2}, stop:1 {accent}); }}
+QPushButton#Danger {{ color: #E5484D; }}
+QPushButton#Today {{ background: {today_bg}; border: 2px solid {today_fg}; color: {today_fg}; }}
+QPushButton#Today:hover, QPushButton#Today:pressed {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+    stop:0 {accent}, stop:1 {accent2}); border-color: {accent}; color: white; }}
+#Seg QToolButton:checked {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {accent}, stop:1 {accent2});
+    border: 1px solid {accent}; color: white; }}
+#Mode QToolButton:checked {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 {accent}, stop:1 {accent2});
+    color: white; border: 1px solid {accent}; }}
+QListWidget::item:selected, QMenu::item:selected {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+    stop:0 {accent}, stop:1 {accent2}); color: white; }}
+QLineEdit:focus, QPlainTextEdit:focus, QDateEdit:focus, QTimeEdit:focus, QComboBox:focus,
+QLineEdit#Search:focus {{ border: 1px solid {accent}; }}
+QCalendarWidget QAbstractItemView {{ selection-background-color: {accent}; }}
+#Card, #Popup {{ border: 1px solid {btn_border}; }}
+"""
+
+
+def _saved_theme():
+    from PyQt6.QtCore import QSettings
+    v = QSettings("linux-icloud-calendar", "linux-icloud-calendar").value("theme", "system", str)
+    return v if v in THEMES else "system"
+
 
 class Theme(QObject):
     changed = pyqtSignal()
@@ -26,6 +65,7 @@ class Theme(QObject):
     def __init__(self):
         super().__init__()
         self.dark = False
+        self.name = _saved_theme()
         hints = QGuiApplication.styleHints()
         try:
             hints.colorSchemeChanged.connect(lambda *_: self._maybe_refresh())
@@ -58,7 +98,25 @@ class Theme(QObject):
 
     @property
     def c(self):
+        if self.name == "aurora":
+            return AURORA_DARK if self.dark else AURORA_LIGHT
         return DARK if self.dark else LIGHT
+
+    @property
+    def accent(self):
+        return self.c.get("accent", ACCENT)
+
+    def today_color(self):
+        """Znacznik „dziś” i linia „teraz”: czerwień Apple, w Aurorze akcent motywu."""
+        return QColor(self.c.get("today_mark", "#FF3B30"))
+
+    def set_name(self, name):
+        """'system' albo 'aurora'; zapamiętywane i stosowane od razu."""
+        from PyQt6.QtCore import QSettings
+        self.name = name if name in THEMES else "system"
+        QSettings("linux-icloud-calendar", "linux-icloud-calendar").setValue("theme", self.name)
+        self.apply()
+        self.changed.emit()
 
     def color(self, k):
         return QColor(self.c[k])
@@ -110,7 +168,11 @@ class Theme(QObject):
         p.setColor(QPalette.ColorGroup.Disabled, QPalette.ColorRole.ButtonText, QColor(c["faint"]))
         app.setPalette(p)
         arrow = self._arrow(c["sub"])
-        app.setStyleSheet(STYLE.format(accent=ACCENT, arrow=arrow, **c))
+        base = {k: v for k, v in c.items() if k not in ("accent", "accent2", "today_mark")}
+        qss = STYLE.format(accent=self.accent, arrow=arrow, **base)
+        if self.name == "aurora":
+            qss += AURORA_QSS.format(**c)
+        app.setStyleSheet(qss)
 
     def _arrow(self, color):
         import os, tempfile
