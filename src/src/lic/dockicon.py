@@ -53,6 +53,14 @@ def svg(dark: bool, d: date | None = None, lang: str | None = None) -> str:
         bg1, bg2, red, num, shadow, edge = "#FFFFFF", "#F2F2F5", "#FF3B30", "#1D1D1F", "0.22", "#E5E5EA"
     font = "Ubuntu, Cantarell, 'Noto Sans', 'DejaVu Sans', sans-serif"
     size = 132 if d.day < 10 else 124
+    if dark:
+        # series dark style: deep navy tile (the same as the other apps of the series)
+        return f"""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect x="10" y="10" width="236" height="236" rx="58" fill="#151827"/>
+  <text x="128" y="84" text-anchor="middle" font-family="{font}" font-size="42" font-weight="700" letter-spacing="2" fill="#FF5A5F">{wd}</text>
+  <text x="128" y="204" text-anchor="middle" font-family="{font}" font-size="{size - 8}" font-weight="400" fill="#F5F5F7">{d.day}</text>
+</svg>
+"""
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{bg1}"/><stop offset="1" stop-color="{bg2}"/></linearGradient>

@@ -296,11 +296,14 @@ def calendar_pixmap(size: int, dark: bool, d: date | None = None, badge: bool = 
     rad = size * 0.22
     path = QPainterPath()
     path.addRoundedRect(r, rad, rad)
-    p.fillPath(path, QColor("#1C1C1E") if dark else QColor("#FFFFFF"))
-    if not dark:
+    if dark:
+        # series dark style: deep navy tile (the same as the other apps of the series)
+        p.fillPath(path, QColor("#151827"))
+    else:
+        p.fillPath(path, QColor("#FFFFFF"))
         p.setPen(QColor(0, 0, 0, 40))
         p.drawPath(path)
-    p.setPen(QColor(ACCENT if not dark else "#FF453A"))
+    p.setPen(QColor(ACCENT if not dark else "#FF5A5F"))
     f = QFont()
     f.setBold(True)
     f.setPixelSize(max(6, int(size * 0.17)))
