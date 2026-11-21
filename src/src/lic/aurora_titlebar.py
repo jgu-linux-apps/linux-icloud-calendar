@@ -9,15 +9,16 @@ Under the System theme the window keeps its normal frame. The same file lives in
 import subprocess
 
 from PyQt6.QtCore import QEvent, QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QPainter, QPen
+from PyQt6.QtGui import QColor, QLinearGradient, QPainter, QPen, QRadialGradient, QTransform
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QWidget
 
 HEIGHT = 34
 GRIP = 6
 
 COLORS = {
-    False: dict(bg="#F1EDFF", fg="#1F1A3A", line="#E2DCFA", hover="#E3DBFF", press="#D6CBFF"),
-    True: dict(bg="#0E1020", fg="#ECEBFF", line="#252A45", hover="#1E2342", press="#2A2F55"),
+    # bg/line are #AARRGGBB: glass over the window backdrop painted under it
+    False: dict(bg="#94FFFFFF", fg="#1F1A3A", line="#1F7C5CFF", hover="#E3DBFF", press="#D6CBFF"),
+    True: dict(bg="#0AFFFFFF", fg="#ECEBFF", line="#12FFFFFF", hover="#1E2342", press="#2A2F55"),
 }
 
 
@@ -91,6 +92,7 @@ class TitleBar(QWidget):
         super().__init__(win)
         self.win = win
         self.active = False
+        self.dark = False
         self.colors = COLORS[False]
         self.setObjectName("auroraTitleBar")
         self.setFixedHeight(HEIGHT)
@@ -129,7 +131,8 @@ class TitleBar(QWidget):
 
     # -- theme -------------------------------------------------------------------
     def set_active(self, on, dark):
-        self.colors = COLORS[bool(dark)]
+        self.dark = bool(dark)
+        self.colors = COLORS[self.dark]
         self.title.setStyleSheet(f"color:{self.colors['fg']};font-weight:600;background:transparent;")
         if on != self.active:
             self.active = on
@@ -178,9 +181,42 @@ class TitleBar(QWidget):
         return False
 
     # -- painting & mouse ---------------------------------------------------------
+    def _paint_backdrop(self, p):
+        """Paint the Aurora window backdrop (as in the GTK apps of the series) under the bar.
+
+        The gradients are laid out over the whole window, so the bar shows exactly the slice of
+        the glow behind it, like the translucent Adw.HeaderBar in the GTK apps."""
+        w, h = max(1, self.win.width()), max(1, self.win.height())
+        if not self.dark:
+            g = QLinearGradient(0, 0, w, w)  # 135deg
+            g.setColorAt(0, QColor("#f6f2ff"))
+            g.setColorAt(0.55, QColor("#eef8ff"))
+            g.setColorAt(1, QColor("#fff4f8"))
+            p.fillRect(self.rect(), g)
+            return
+        p.fillRect(self.rect(), QColor("#0c0e1a"))
+        for fx, fy, rgba in ((0.12, -0.05, (34, 211, 238, 0.20)), (1.0, 1.05, (168, 85, 247, 0.24))):
+            cx, cy = fx * w, fy * h
+            # CSS "ellipse farthest-corner": radii = sqrt(2) * farthest horizontal / vertical distance
+            rx = 1.4142 * max(cx, w - cx)
+            ry = 1.4142 * max(abs(cy), abs(h - cy))
+            c0 = QColor(*rgba[:3])
+            c0.setAlphaF(rgba[3])
+            c1 = QColor(*rgba[:3])
+            c1.setAlphaF(0)
+            g = QRadialGradient(QPointF(0, 0), 1.0)
+            g.setColorAt(0, c0)
+            g.setColorAt(0.55, c1)
+            g.setColorAt(1, c1)
+            p.save()
+            p.setTransform(QTransform(rx, 0, 0, ry, cx, cy))
+            p.fillRect(QRectF(-cx / rx, -cy / ry, w / rx, HEIGHT / ry), g)
+            p.restore()
+
     def paintEvent(self, _e):
         p = QPainter(self)
-        p.fillRect(self.rect(), QColor(self.colors["bg"]))
+        self._paint_backdrop(p)
+        p.fillRect(self.rect(), QColor(self.colors["bg"]))  # nearly clear glass over the glow
         p.setPen(QColor(self.colors["line"]))
         p.drawLine(0, self.height() - 1, self.width(), self.height() - 1)
 

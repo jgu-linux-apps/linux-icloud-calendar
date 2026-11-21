@@ -1,6 +1,6 @@
 # Linux iCloud Calendar
 
-**Version 0.1.12 (2026-11-14)**
+**Version 0.1.13 (2026-11-21)**
 
 A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks directly to Apple's official CalDAV and CardDAV servers. There's no browser wrapper and no third-party service in between.
 
@@ -77,6 +77,7 @@ The source code is in the `src/` folder of this repository; the `.deb` packages 
 
 ## Version history
 
+- 0.1.13 (2026-11-21): the Aurora title bar is now see-through like in the GTK apps of the series: the window's cyan and violet glow shows through it (also when maximised) instead of a flat dark strip.
 - 0.1.12 (2026-11-14): new dark icon in the series style: today's date on a deep navy tile (window, tray and dock), the same as the other apps of the series.
 - 0.1.10 (2026-11-14): in **Aurora** the window title bar is in the theme colours too (it stayed white): an own bar with the title and round minimise / maximise / close buttons; drag it to move the window, double-click to maximise, drag the edges to resize. **System** keeps the normal title bar.
 - 0.1.9 (2026-11-14): new **Aurora** theme (menu → Theme), the same look as the other apps in the series; light and dark follow the system. In Aurora the “today” marker and the current-time line are violet instead of red.
