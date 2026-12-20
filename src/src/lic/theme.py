@@ -47,7 +47,7 @@ QPushButton#Today:hover, QPushButton#Today:pressed {{ background: qlineargradien
 QListWidget::item:selected, QMenu::item:selected {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
     stop:0 {accent}, stop:1 {accent2}); color: white; }}
 QLineEdit:focus, QPlainTextEdit:focus, QDateEdit:focus, QTimeEdit:focus, QComboBox:focus,
-QLineEdit#Search:focus {{ border: 1px solid {accent}; }}
+QLineEdit#Search:focus, QLineEdit#QuickAdd:focus {{ border: 1px solid {accent}; }}
 QCalendarWidget QAbstractItemView {{ selection-background-color: {accent}; }}
 #Card, #Popup {{ border: 1px solid {btn_border}; }}
 """
@@ -242,8 +242,8 @@ QLineEdit, QPlainTextEdit, QTextEdit, QDateEdit, QTimeEdit, QComboBox, QDateTime
     background: {field}; border: 1px solid {btn_border}; border-radius: 6px; padding: 4px 6px; color: {text};
     selection-background-color: {sel}; }}
 QLineEdit:focus, QPlainTextEdit:focus, QDateEdit:focus, QTimeEdit:focus, QComboBox:focus {{ border: 1px solid {sel}; }}
-QLineEdit#Search {{ border-radius: 8px; padding: 4px 8px; background: {grid2}; border: 1px solid transparent; }}
-QLineEdit#Search:focus {{ border: 1px solid {sel}; background: {field}; }}
+QLineEdit#Search, QLineEdit#QuickAdd {{ border-radius: 8px; padding: 4px 8px; background: {grid2}; border: 1px solid transparent; }}
+QLineEdit#Search:focus, QLineEdit#QuickAdd:focus {{ border: 1px solid {sel}; background: {field}; }}
 QLineEdit#BigEdit {{ font-size: 14pt; font-weight: 600; border: none; border-bottom: 1px solid {grid}; border-radius: 0; background: transparent; }}
 QComboBox::drop-down, QDateEdit::drop-down {{ border: none; width: 22px; subcontrol-origin: padding; subcontrol-position: center right; }}
 QComboBox::down-arrow, QDateEdit::down-arrow {{ image: url({arrow}); width: 12px; height: 12px; }}
@@ -273,6 +273,8 @@ QCalendarWidget QWidget#qt_calendar_navigationbar {{ background: {side}; }}
 QCalendarWidget QToolButton {{ color: {text}; font-weight: 600; }}
 QCalendarWidget QSpinBox {{ background: {field}; }}
 QSplitter::handle {{ background: {grid}; }}
+#VoiceBubble {{ background: {panel}; border: 1px solid {grid}; border-radius: 10px; }}
+#VoiceBubble QLabel {{ color: {text}; background: transparent; }}
 QToolTip {{ background: {panel}; color: {text}; border: 1px solid {grid}; padding: 4px; border-radius: 6px; }}
 """
 

@@ -21,13 +21,15 @@ from .dialogs import (ContactDialog, EventDialog, EventPopup, LoginDialog, TodoD
                       _section)
 from .aurora_titlebar import TitleBar
 from .i18n import lang, tr
+from . import quickadd
+from .voice import VoiceInput, recorder_available, MODELS as VOICE_MODELS, MODEL_SIZE as VOICE_SIZE, engine as voice_engine
 from .pages import CalendarRow, ContactDetail, ContactsSidebar, TasksPage
 from .store import APP_ID, CACHE_DIR, Store
 from .theme import Theme, app_icon, calendar_pixmap
 from .views import AgendaView, MiniMonth, MonthView, TimeGridView, day_start, fmt_time, month_name, qloc, week_start, fmt_date_long
 
-VERSION = "0.1.13"
-BUILD_DATE = "2026-11-14"
+VERSION = "1.0.0"
+BUILD_DATE = "2026-12-20"
 SYNC_MS = 5 * 60 * 1000
 
 
@@ -129,6 +131,54 @@ class Notifier:
 
 
 # ------------------------------------------------------------ main window
+class VoiceBubble(QFrame):
+    """Speech bubble under the microphone button: hint, state and a live input level."""
+
+    def __init__(self, parent):
+        super().__init__(parent, Qt.WindowType.ToolTip | Qt.WindowType.FramelessWindowHint)
+        self.setObjectName("VoiceBubble")
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        v = QVBoxLayout(self)
+        v.setContentsMargins(12, 9, 12, 9)
+        v.setSpacing(6)
+        self.label = QLabel()
+        self.label.setWordWrap(True)
+        self.label.setMinimumWidth(240)
+        self.label.setMaximumWidth(320)
+        v.addWidget(self.label)
+        self.meter = QFrame()
+        self.meter.setFixedHeight(4)
+        v.addWidget(self.meter)
+        self.sticky = False
+        self.timer = QTimer(self, singleShot=True, timeout=self._timeout)
+
+    def _timeout(self):
+        self.sticky = False
+        self.hide()
+
+    def show_text(self, text, anchor, ms=0, meter=False):
+        self.label.setText(text)
+        self.meter.setVisible(meter)
+        self.set_level(0)
+        self.sticky = bool(ms)
+        self.adjustSize()
+        g = anchor.mapToGlobal(anchor.rect().bottomRight())
+        self.move(max(0, g.x() - self.width() + 8), g.y() + 6)
+        self.show()
+        self.raise_()
+        if ms:
+            self.timer.start(ms)
+        else:
+            self.timer.stop()
+
+    def set_level(self, v):
+        pct = max(0.02, min(1.0, v))
+        self.meter.setStyleSheet(
+            "background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #8b5cf6, "
+            f"stop:{pct:.3f} #22d3ee, stop:{min(1.0, pct + 0.001):.3f} rgba(128,128,128,60), stop:1 rgba(128,128,128,60));"
+            " border-radius: 2px;")
+
+
 class MainWindow(QMainWindow):
     def __init__(self, store: Store, theme: Theme, hidden=False):
         super().__init__()
@@ -197,7 +247,7 @@ class MainWindow(QMainWindow):
         ml.setSpacing(2)
         self.mode_group = QButtonGroup(self)
         self.mode_btns = {}
-        for key in ("calendar", "tasks", "contacts"):
+        for key in ("calendar", "contacts"):            # the Tasks tab was removed in 1.0.0
             b = QToolButton()
             b.setText(tr(key))
             b.setCheckable(True)
@@ -216,6 +266,31 @@ class MainWindow(QMainWindow):
         csl = QVBoxLayout(cs)
         csl.setContentsMargins(0, 0, 0, 0)
         csl.setSpacing(4)
+        # quick add: a plain sentence ("Dentysta piątek 15:00") or the microphone
+        qa = QHBoxLayout()
+        qa.setContentsMargins(0, 0, 0, 4)
+        qa.setSpacing(4)
+        self.quick = QLineEdit()
+        self.quick.setObjectName("QuickAdd")
+        self.quick.setPlaceholderText(tr("quick_add_ph"))
+        self.quick.setToolTip(tr("quick_add_tip"))
+        self.quick.setClearButtonEnabled(True)
+        self.quick.returnPressed.connect(lambda: self.quick_add(self.quick.text()))
+        qa.addWidget(self.quick, 1)
+        self.mic_btn = QToolButton()
+        self.mic_btn.setObjectName("Mic")
+        self.mic_btn.setCheckable(True)
+        self.mic_btn.setToolTip(tr("voice_tip"))
+        self.mic_btn.clicked.connect(self.on_mic)
+        qa.addWidget(self.mic_btn)
+        csl.addLayout(qa)
+        self.voice = VoiceInput(lang(), self)
+        self.voice.stateChanged.connect(self._voice_state)
+        self.voice.level.connect(lambda v: self.bubble.set_level(v))
+        self.voice.recognized.connect(self._voice_text)
+        self.voice.failed.connect(self._voice_failed)
+        self.voice.installLog.connect(lambda t: self.bubble.show_text(tr("voice_installing") + "\n" + t, self.mic_btn))
+        self.bubble = VoiceBubble(self)
         self.mini = MiniMonth(self.store, self.theme)
         self.mini.dateClicked.connect(self.go_to)
         csl.addWidget(self.mini)
@@ -509,6 +584,7 @@ class MainWindow(QMainWindow):
         self.add_btn.setIcon(glyph("plus", col))
         self.sync_btn.setIcon(glyph("sync", col))
         self.menu_btn.setIcon(glyph("menu", col))
+        self.mic_btn.setIcon(glyph("mic", col))
         self.contacts_side.restyle()
         self._mark_mini()
         self.rebuild_sidebar()
@@ -756,6 +832,71 @@ class MainWindow(QMainWindow):
         cal = d.result_cal
         self.store.settings.setValue("default_calendar", cal)
         self.store.save_event(cal, self.store.new_href(cal, uid), text)
+
+    # ------------------------------------------------------------ quick add
+    def quick_add(self, text):
+        text = text.strip()
+        if not text:
+            return
+        p = quickadd.parse(text, model.now_local().date(), model.now_local().replace(tzinfo=None))
+        tz = model.LOCAL_TZ
+        if p["allday"]:
+            s = datetime.combine(p["start"], datetime.min.time()).replace(tzinfo=tz)
+            e = datetime.combine(p["end"], datetime.min.time()).replace(tzinfo=tz)
+        else:
+            s, e = p["start"].replace(tzinfo=tz), p["end"].replace(tzinfo=tz)
+        f = {"summary": p["summary"], "location": p["location"], "start": s, "end": e, "allday": p["allday"]}
+        self.quick.clear()
+        self.go_to(s.date())
+        self.create_event(s, e, p["allday"], fields=f)
+
+    def on_mic(self):
+        self.mic_btn.setChecked(False)
+        st = self.voice.state
+        if st == "listening":
+            self.voice.stop()
+            return
+        if st != "idle":
+            return
+        if not recorder_available():
+            self.bubble.show_text(tr("voice_no_mic"), self.mic_btn, 6000)
+            return
+        if self.voice.needs_install():
+            b = QMessageBox(QMessageBox.Icon.Question, tr("voice_tip"), tr("voice_install_q"), parent=self)
+            ok = b.addButton(tr("voice_install"), QMessageBox.ButtonRole.AcceptRole)
+            b.addButton(tr("cancel"), QMessageBox.ButtonRole.RejectRole)
+            b.exec()
+            if b.clickedButton() is ok:
+                self.voice.install()
+            return
+        self.voice.start()
+
+    def _voice_state(self, st):
+        self.mic_btn.setChecked(st == "listening")
+        if st == "listening":
+            self.bubble.show_text(tr("voice_listening"), self.mic_btn, meter=True)
+        elif st == "recognizing":
+            eng = voice_engine()
+            first = eng and not (Path(eng[1]) / f"models--Systran--faster-whisper-{VOICE_SIZE}").exists()
+            self.bubble.show_text(tr("voice_first_model" if first else "voice_recognizing"), self.mic_btn)
+        elif st == "installing":
+            self.bubble.show_text(tr("voice_installing"), self.mic_btn)
+        elif st == "idle" and self.bubble.isVisible() and not self.bubble.sticky:
+            self.bubble.hide()
+
+    def _voice_text(self, text, _lang):
+        self.bubble.hide()
+        self.quick.setText(text)
+        self.quick_add(text)
+
+    def _voice_failed(self, err):
+        if not err:
+            msg = tr("voice_not_heard")
+        elif err == "microphone":
+            msg = tr("voice_no_mic")
+        else:
+            msg = tr("voice_failed", e=err)
+        self.bubble.show_text(msg, self.mic_btn, 5000)
 
     def _raw(self, occ):
         r = self.store.raw(occ.cal_url, occ.href)
@@ -1016,6 +1157,7 @@ class MainWindow(QMainWindow):
             self.tray.showMessage(tr("app"), tr("tray_hint"), self.windowIcon(), 5000)
 
     def quit(self):
+        self.voice.shutdown()
         self.quitting = True
         self.store.save_cache()
         QApplication.instance().quit()

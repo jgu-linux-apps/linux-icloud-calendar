@@ -1,13 +1,15 @@
 # Linux iCloud Calendar
 
-**Version 0.1.13 (2026-11-21)**
+**Version 1.0.0 (2026-12-20)**
 
-A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks directly to Apple's official CalDAV and CardDAV servers. There's no browser wrapper and no third-party service in between.
+A fast, native iCloud Calendar and Contacts app for Ubuntu. It talks directly to Apple's official CalDAV and CardDAV servers. There's no browser wrapper and no third-party service in between.
 
 ## Features
 
 - iCloud calendars over the officially supported CalDAV protocol
 - Month, week, day and list views
+- **Quick add** with a plain sentence (Polish or English): type e.g. “Dentysta piątek 15:00”, “Lunch with Anna tomorrow 1pm-2:30pm @ Bistro” or “Urodziny mamy 24 grudnia” in the field above the mini calendar and press Enter; the New event window opens already filled in, ready to save
+- **Voice quick add** (PL / EN): click the microphone next to the field and say the event, e.g. “Dentysta w piątek o piętnastej”; recording stops by itself when you stop talking. Speech is recognised offline with faster-whisper; recordings never leave your computer (see “Voice input” below)
 - Drag events to move them, drag the bottom edge to resize, drag on empty space to create
 - Create, edit and delete events: title, location, all-day, start/end, calendar, repeat, alert, notes
 - Repeating events: edit or delete "only this event" or "all events"
@@ -19,7 +21,6 @@ A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks dire
 - Optional notifications for events without an alert, 0–60 min before (menu → "Notify about events without an alert")
 - Birthdays calendar built from your iCloud contacts
 - iCloud contacts over CardDAV: browse, search, add, edit, delete, click to call or email, copy fields
-- CalDAV task lists, if your account has any (see the note below)
 - Tray icon showing today's date, upcoming events in the tray menu, close-to-tray
 - Light and dark theme following the Ubuntu setting live, with matching light or dark icons in the window, tray and dock
 - Two themes (menu → Theme): **System** and **Aurora**, the shared look of the JGu Linux Apps series (lavender / deep navy, violet-to-cyan gradients); both follow light and dark
@@ -31,6 +32,12 @@ A fast, native iCloud Calendar, Tasks and Contacts app for Ubuntu. It talks dire
 - Single instance: launching it again brings the window back
 - Import a calendar invitation: `linux-icloud-calendar --import invite.ics` opens the New event window filled from the file (used by Linux iCloud Mail's **Add to Calendar**); nothing is saved until you pick a calendar and click Save
 - Keyboard shortcuts: Ctrl+N new, Ctrl+R sync, Ctrl+T today, Ctrl+F search, Ctrl+1…4 views, PgUp/PgDn navigate, Ctrl+W hide, Ctrl+Q quit
+
+## Voice input
+
+The speech engine is not inside the .deb because it is large. The first click on the microphone asks to install it: faster-whisper goes into `~/.local/share/linux-icloud-calendar/speech` (about 130 MB), and the first recognition downloads the multilingual Whisper “small” model (about 470 MB). If Linux Español Learning from the same series already installed faster-whisper, its engine and model are reused and nothing is downloaded. Recording uses `arecord` (package `alsa-utils`, installed on Ubuntu by default). To remove the engine, delete `~/.local/share/linux-icloud-calendar/speech`.
+
+What quick add understands (Polish and English): today / tomorrow / pojutrze, weekdays (“piątek”, “w przyszły wtorek”, “next Monday”), dates (“24.12”, “24 grudnia”, “Dec 31”, “2027-01-05”), “za 3 dni” / “in 3 days”, times (“15:00”, “o 15”, “3pm”, “o piętnastej trzydzieści”, “wieczorem”), ranges (“15-16”, “od 10 do 12”, “from 3 to 5pm”), durations (“przez 2 godziny”, “for 30 minutes”) and a place after `@`. Without a time the event is all-day. Everything else becomes the title.
 
 ## Install (Ubuntu)
 
@@ -69,7 +76,7 @@ sudo apt remove linux-icloud-calendar
 
 ## About Reminders
 
-Since iOS 13, Apple stores upgraded Reminders in a private format that is no longer available over CalDAV. No non-Apple app can reach them, including DAVx⁵, Thunderbird and BusyCal. The Tasks tab shows CalDAV task lists if your account still has any. For timed reminders, use an event with an alert: you get a notification on Ubuntu and on your iPhone.
+Since iOS 13, Apple stores upgraded Reminders in a private format that is no longer available over CalDAV. No non-Apple app can reach them, including DAVx⁵, Thunderbird and BusyCal. That is why the app has no Tasks tab. For timed reminders, use an event with an alert: you get a notification on Ubuntu and on your iPhone.
 
 ## Building from source
 
@@ -77,6 +84,7 @@ The source code is in the `src/` folder of this repository; the `.deb` packages 
 
 ## Version history
 
+- 1.0.0 (2026-12-20): first stable release. **Quick add** with a plain sentence (“Dentysta piątek 15:00”) and **voice quick add** with a microphone button (Polish / English, offline speech recognition with faster-whisper, installed on first use). The Tasks tab is gone: iCloud Reminders are not reachable over CalDAV, so it was always empty.
 - 0.1.13 (2026-11-21): the Aurora title bar is now see-through like in the GTK apps of the series: the window's cyan and violet glow shows through it (also when maximised) instead of a flat dark strip.
 - 0.1.12 (2026-11-14): new dark icon in the series style: today's date on a deep navy tile (window, tray and dock), the same as the other apps of the series.
 - 0.1.10 (2026-11-14): in **Aurora** the window title bar is in the theme colours too (it stayed white): an own bar with the title and round minimise / maximise / close buttons; drag it to move the window, double-click to maximise, drag the edges to resize. **System** keeps the normal title bar.

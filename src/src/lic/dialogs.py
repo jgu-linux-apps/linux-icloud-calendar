@@ -32,6 +32,11 @@ def glyph(name, color, size=18):
     elif name == "plus":
         p.drawLine(QPointF(c, c - 6), QPointF(c, c + 6))
         p.drawLine(QPointF(c - 6, c), QPointF(c + 6, c))
+    elif name == "mic":
+        p.drawRoundedRect(QRectF(c - 2.8, c - 7, 5.6, 9.5), 2.8, 2.8)
+        p.drawArc(QRectF(c - 5.5, c - 4.5, 11, 10), 200 * 16, 140 * 16)
+        p.drawLine(QPointF(c, c + 5.5), QPointF(c, c + 7.5))
+        p.drawLine(QPointF(c - 3, c + 7.5), QPointF(c + 3, c + 7.5))
     elif name == "menu":
         for dy in (-4.5, 0, 4.5):
             p.drawLine(QPointF(c - 6, c + dy), QPointF(c + 6, c + dy))

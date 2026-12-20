@@ -70,7 +70,7 @@ Installed-Size: $SIZE
 Maintainer: Jaro <jaroslawguza83@gmail.com>
 Homepage: https://github.com/jgu-linux-apps/linux-icloud-calendar
 Depends: python3 (>= 3.10), python3-pyqt6, python3-requests, python3-icalendar, python3-dateutil, python3-vobject, python3-keyring, python3-secretstorage, libnotify-bin
-Recommends: gnome-shell-extension-appindicator
+Recommends: gnome-shell-extension-appindicator, alsa-utils
 Description: Fast iCloud Calendar, Tasks and Contacts client for Ubuntu
  Linux iCloud Calendar talks directly to Apple's official CalDAV and CardDAV
  servers (caldav.icloud.com, contacts.icloud.com) using an app-specific
