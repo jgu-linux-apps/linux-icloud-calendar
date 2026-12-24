@@ -1,6 +1,6 @@
 # Linux iCloud Calendar
 
-**Version 1.0.0 (2026-12-20)**
+**Version 1.1.0 (2026-12-24)**
 
 A fast, native iCloud Calendar and Contacts app for Ubuntu. It talks directly to Apple's official CalDAV and CardDAV servers. There's no browser wrapper and no third-party service in between.
 
@@ -28,6 +28,7 @@ A fast, native iCloud Calendar and Contacts app for Ubuntu. It talks directly to
 - Polish or English UI, picked automatically from the system language
 - Offline cache: the app starts instantly and shows your data without a network connection
 - Syncs every 5 minutes, on network reconnect and after resume from suspend
+- Optional **Show in GNOME calendar** (menu, off by default): events from the calendars visible in the app also appear in the popover under the top-bar clock. Clicking them there opens this app
 - Optional start with the system (menu → "Start with the system")
 - Single instance: launching it again brings the window back
 - Import a calendar invitation: `linux-icloud-calendar --import invite.ics` opens the New event window filled from the file (used by Linux iCloud Mail's **Add to Calendar**); nothing is saved until you pick a calendar and click Save
@@ -72,6 +73,7 @@ sudo apt remove linux-icloud-calendar
 - Data goes only to `caldav.icloud.com` and `contacts.icloud.com` (and the iCloud servers they redirect to).
 - The app-specific password is stored in the system keyring (GNOME Keyring).
 - The local cache is kept in `~/.cache/linux-icloud-calendar/`, readable only by your user.
+- With **Show in GNOME calendar** on, titles, times and places of events from the visible calendars are copied to `~/.local/share/linux-icloud-calendar/gnome-calendar/` and registered in Evolution Data Server as read-only calendars, so other apps that use it can read them too. Nothing is sent back to iCloud, GNOME gets no password, and alerts are not copied. Turning the switch off or signing out removes the copy; do this before uninstalling the app.
 - You can revoke the app-specific password at account.apple.com at any time.
 
 ## About Reminders
@@ -84,6 +86,7 @@ The source code is in the `src/` folder of this repository; the `.deb` packages 
 
 ## Version history
 
+- 1.1.0 (2026-12-24): **Show in GNOME calendar** (menu, off by default): events from the visible calendars appear in the popover under the top-bar clock, as a local read-only copy. The app now also opens `.ics` files.
 - 1.0.0 (2026-12-20): first stable release. **Quick add** with a plain sentence (“Dentysta piątek 15:00”) and **voice quick add** with a microphone button (Polish / English, offline speech recognition with faster-whisper, installed on first use). The Tasks tab is gone: iCloud Reminders are not reachable over CalDAV, so it was always empty.
 - 0.1.13 (2026-11-21): the Aurora title bar is now see-through like in the GTK apps of the series: the window's cyan and violet glow shows through it (also when maximised) instead of a flat dark strip.
 - 0.1.12 (2026-11-14): new dark icon in the series style: today's date on a deep navy tile (window, tray and dock), the same as the other apps of the series.

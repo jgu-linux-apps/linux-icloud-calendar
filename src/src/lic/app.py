@@ -8,7 +8,7 @@ import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from PyQt6.QtCore import QDate, QLocale, QProcess, QSize, Qt, QTimer, QUrl
+from PyQt6.QtCore import QDate, QLocale, QObject, QProcess, QSize, Qt, QThreadPool, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QAction, QActionGroup, QColor, QDesktopServices, QFont, QIcon, QKeySequence, QShortcut, QTextCharFormat
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCalendarWidget, QFrame, QHBoxLayout, QLabel, QLineEdit,
@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QCalendarWidget, QFrame
                              QSystemTrayIcon, QToolButton, QVBoxLayout, QWidget, QListWidget, QListWidgetItem)
 
 from . import contacts as cmod
+from . import gnomecal
 from . import model
 from .dialogs import (ContactDialog, EventDialog, EventPopup, LoginDialog, TodoDialog, ask_choice, color_dot, glyph,
                       _section)
@@ -24,12 +25,12 @@ from .i18n import lang, tr
 from . import quickadd
 from .voice import VoiceInput, recorder_available, MODELS as VOICE_MODELS, MODEL_SIZE as VOICE_SIZE, engine as voice_engine
 from .pages import CalendarRow, ContactDetail, ContactsSidebar, TasksPage
-from .store import APP_ID, CACHE_DIR, Store
+from .store import APP_ID, CACHE_DIR, Store, run_async
 from .theme import Theme, app_icon, calendar_pixmap
 from .views import AgendaView, MiniMonth, MonthView, TimeGridView, day_start, fmt_time, month_name, qloc, week_start, fmt_date_long
 
-VERSION = "1.0.0"
-BUILD_DATE = "2026-12-20"
+VERSION = "1.1.0"
+BUILD_DATE = "2026-12-24"
 SYNC_MS = 5 * 60 * 1000
 
 
@@ -130,6 +131,100 @@ class Notifier:
             self.win.tray.showMessage(title, body, self.win.windowIcon(), 10000)
 
 
+# --------------------------------------------------------- GNOME calendar
+class GnomeMirror(QObject):
+    """Keeps the read-only copy in the GNOME calendar (see gnomecal.py) in step with the store.
+
+    Off by default. All D-Bus and file work runs in a worker, one job at a time."""
+    failed = pyqtSignal(str)
+    KEY = "gnome_calendar"
+
+    def __init__(self, store, parent=None):
+        super().__init__(parent)
+        self.store = store
+        self.busy = False
+        self.again = False
+        self.sig = None                  # what the mirror holds now; None = unknown
+        self.timer = QTimer(self, singleShot=True, interval=1200, timeout=self.push)
+        store.changed.connect(self.schedule)
+        self.schedule()
+
+    def enabled(self):
+        return self.store.opt(self.KEY, False)
+
+    def set_enabled(self, on):
+        self.store.set_opt(self.KEY, on)
+        self.sig = None
+        self.timer.stop()
+        self.push(report=True)
+
+    def schedule(self):
+        if self.enabled():
+            self.timer.start()
+
+    def _snapshot(self):
+        st = self.store
+        hid = st.hidden()
+        start, end = gnomecal.window(model.now_local())
+        cals = [c for c in st.event_calendars() if c.url not in hid]
+        objs = {c.url: dict(st.objects.get(c.url, {})) for c in cals}
+        extra = []
+        if st.opt("show_birthdays", True) and st.BIRTHDAYS not in hid:
+            occs = st.birthdays(start, end)
+            if occs:
+                extra.append((st.BIRTHDAYS, tr("birthdays"), "#8E8E93", occs))
+        sig = hash((st.user, start, model.local_zone_name(),
+                    tuple((c.url, c.name, c.color, tuple((h, v[1]) for h, v in objs[c.url].items())) for c in cals),
+                    tuple((o.uid, o.summary, o.start) for x in extra for o in x[3])))
+        return cals, objs, extra, start, end, sig
+
+    def push(self, report=False):
+        if self.busy:
+            self.again = True
+            return
+        on = self.enabled()
+        user = self.store.user
+        if on and user:
+            if not self.store.calendars:
+                return                   # nothing synced yet: keep what GNOME already shows
+            cals, objs, extra, start, end, sig = self._snapshot()
+            if sig == self.sig:
+                return
+
+            def work():
+                gnomecal.apply(user, gnomecal.collect(cals, objs, start, end) + extra)
+        else:
+            sig, work = None, gnomecal.remove_all
+        self.busy = True
+
+        def finish():
+            self.busy = False
+            if self.again:
+                self.again = False
+                self.push()
+
+        def ok(_r):
+            self.sig = sig
+            finish()
+
+        def err(e):
+            self.sig = None              # try again with the next change or sync
+            if report:
+                self.failed.emit(str(e))
+            finish()
+        run_async(work, ok, err)
+
+    def remove_now(self):
+        """Sign-out: the app may quit right after, so do not leave this to a worker."""
+        self.timer.stop()
+        QThreadPool.globalInstance().waitForDone(20_000)
+        self.sig = None
+        try:
+            gnomecal.remove_all()
+        except Exception as e:  # noqa: BLE001
+            self.failed.emit(str(e))
+
+
 # ------------------------------------------------------------ main window
 class VoiceBubble(QFrame):
     """Speech bubble under the microphone button: hint, state and a live input level."""
@@ -191,6 +286,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(tr("app"))
         self.resize(1240, 820)
         self.setMinimumSize(900, 560)
+        self.mirror = GnomeMirror(store, self)
         self._build()
         # Aurora: own title bar in the theme colours (Qt's own decoration cannot be styled)
         self.tbar = TitleBar(self, tr("app"))
@@ -202,6 +298,7 @@ class MainWindow(QMainWindow):
         store.auth_failed.connect(self.on_auth_failed)
         store.message.connect(lambda m: QMessageBox.warning(self, tr("app"), m))
         self.notifier = Notifier(self)
+        self.mirror.failed.connect(self.on_mirror_failed)
         self.sync_timer = QTimer(self)
         self.sync_timer.timeout.connect(self._tick_sync)
         self.sync_timer.start(SYNC_MS)
@@ -483,6 +580,12 @@ class MainWindow(QMainWindow):
             act.setChecked(self.theme.name == key)
             tgrp.addAction(act)
             act.triggered.connect(lambda _=False, key=key: self.theme.set_name(key))
+        self.act_gnome = m.addAction(tr("gnome_cal"))
+        self.act_gnome.setCheckable(True)
+        self.act_gnome.setToolTip(tr("gnome_cal_tip"))
+        self.act_gnome.setChecked(self.mirror.enabled())
+        self.act_gnome.toggled.connect(self.mirror.set_enabled)
+        m.setToolTipsVisible(True)
         self.act_auto = m.addAction(tr("autostart"))
         self.act_auto.setCheckable(True)
         self.act_auto.setChecked(autostart_file().exists())
@@ -656,6 +759,14 @@ class MainWindow(QMainWindow):
             self.status.setToolTip(tr("offline") + "\n" + text)
         else:
             self.status.setText("")
+
+    def on_mirror_failed(self, e):
+        if self.mirror.enabled():        # could not turn it on: do not pretend that it works
+            self.store.set_opt(GnomeMirror.KEY, False)
+            self.act_gnome.blockSignals(True)
+            self.act_gnome.setChecked(False)
+            self.act_gnome.blockSignals(False)
+        QMessageBox.warning(self, tr("app"), tr("gnome_cal_failed", e=e))
 
     def on_auth_failed(self):
         if getattr(self, "_auth_dialog", False):
@@ -1063,6 +1174,7 @@ class MainWindow(QMainWindow):
             self.store.sync()
         if date.today() != self._today:
             self._today = date.today()
+            self.mirror.schedule()
             self.on_theme()
             self.refresh_views()
         self._tray_tooltip()
@@ -1165,6 +1277,8 @@ class MainWindow(QMainWindow):
     def sign_out(self):
         if ask_choice(self, tr("sign_out") + "?", [(tr("sign_out"), True)]) < 0:
             return
+        if self.mirror.enabled():
+            self.mirror.remove_now()
         self.store.sign_out()
         d = LoginDialog(self.store, self.windowIcon(), self)
         if d.exec():
@@ -1208,6 +1322,12 @@ def main():
         i = sys.argv.index("--import")
         if i + 1 < len(sys.argv):
             imp = os.path.abspath(sys.argv[i + 1])
+    else:                                # an .ics file opened from the file manager (path or file:// URI)
+        for a in sys.argv[1:]:
+            p = QUrl(a).toLocalFile() if a.startswith("file:") else a
+            if p.lower().endswith((".ics", ".ical")):
+                imp = os.path.abspath(p)
+                break
     app = QApplication(sys.argv)
     app.setApplicationName(APP_ID)
     app.setApplicationDisplayName("Linux iCloud Calendar")
